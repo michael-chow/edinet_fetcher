@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from edinet_client import get_document_list
 from db_manager import insert_metadata, init_db
 
-def sync_dates(start_date, end_date):
+def sync_dates(start_date: str, end_date: str) -> None:
     """Fetches EDINET metadata for a date range and saves it to SQLite."""
     init_db()
     start_dt = datetime.strptime(start_date, "%Y-%m-%d")
@@ -17,15 +17,11 @@ def sync_dates(start_date, end_date):
         print(f"  Fetching metadata for {date_str}...")
         
         docs = get_document_list(date_str)
-        records = []
-        for doc in docs:
-            records.append((
-                doc.get("docID"),
-                doc.get("secCode"),
-                doc.get("docTypeCode"),
-                doc.get("filerName"),
-                date_str
-            ))
+        records = [
+            (doc.get("docID"), doc.get("secCode"), doc.get("docTypeCode"),
+             doc.get("filerName"), date_str)
+            for doc in docs
+        ]
         
         if records:
             insert_metadata(records)

@@ -1,10 +1,13 @@
 import sqlite3
+
 from config import DB_PATH
 
-def get_connection():
+
+def get_connection() -> sqlite3.Connection:
     return sqlite3.connect(DB_PATH)
 
-def init_db():
+
+def init_db() -> None:
     """Creates the SQLite tables and indexes if they don't exist."""
     with get_connection() as conn:
         c = conn.cursor()
@@ -17,11 +20,10 @@ def init_db():
                 date_filed TEXT
             )
         ''')
-        # Index to make ticker (secCode) searches instant
         c.execute('CREATE INDEX IF NOT EXISTS idx_sec_doc ON filings(secCode, docTypeCode)')
         conn.commit()
 
-def insert_metadata(records):
+def insert_metadata(records: list[tuple[str, ...]]) -> None:
     """Batch inserts API metadata into the database."""
     with get_connection() as conn:
         c = conn.cursor()
@@ -31,8 +33,8 @@ def insert_metadata(records):
         ''', records)
         conn.commit()
 
-def get_yuhos_for_sec_code(sec_code):
-    """Instantly fetches all Annual Securities Reports (120) for a given ticker."""
+def get_yuhos_for_sec_code(sec_code: str) -> list[tuple[str, str, str]]:
+    """Fetches all Annual Securities Reports (120) for a given ticker."""
     with get_connection() as conn:
         c = conn.cursor()
         c.execute('''

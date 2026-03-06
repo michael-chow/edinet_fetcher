@@ -1,15 +1,18 @@
 import os
 import time
+from typing import Any
+
 import requests
 from requests.exceptions import RequestException
-from config import BASE_URL, EDINET_API_KEY, OUTPUT_DIR
+
+from config import BASE_URL, EDINET_API_KEY, filing_path
 
 MAX_RETRIES = 3
 RETRY_BACKOFF = 2  # seconds, doubled each retry
 REQUEST_TIMEOUT = (10, 30)  # (connect, read) in seconds
 
 
-def _request_with_retries(method_kwargs, description):
+def _request_with_retries(method_kwargs: dict[str, Any], description: str) -> requests.Response:
     """Executes a requests.get() with exponential-backoff retries."""
     last_exception = None
     for attempt in range(1, MAX_RETRIES + 1):
@@ -29,7 +32,7 @@ def _request_with_retries(method_kwargs, description):
     raise last_exception
 
 
-def get_document_list(date_str):
+def get_document_list(date_str: str) -> list[dict[str, Any]]:
     """Fetches the metadata list of all documents filed on a specific date."""
     url = f"{BASE_URL}/documents.json"
     params = {
@@ -55,7 +58,7 @@ def get_document_list(date_str):
     return data.get("results", [])
 
 
-def download_pdf(doc_id, ticker, date_filed):
+def download_pdf(doc_id: str, ticker: str, date_filed: str) -> bool:
     """Downloads and saves the PDF for a specific document ID."""
     url = f"{BASE_URL}/documents/{doc_id}"
     params = {
@@ -76,11 +79,8 @@ def download_pdf(doc_id, ticker, date_filed):
         print(f"[!] Failed to download PDF for {doc_id} (Status: {response.status_code})")
         return False
 
-    ticker_dir = os.path.join(OUTPUT_DIR, ticker)
-    os.makedirs(ticker_dir, exist_ok=True)
-
-    date_clean = date_filed.replace("-", "")
-    filepath = os.path.join(ticker_dir, f"{date_clean}_{doc_id}.pdf")
+    filepath = filing_path(ticker, date_filed, doc_id)
+    os.makedirs(os.path.dirname(filepath), exist_ok=True)
 
     with open(filepath, "wb") as f:
         for chunk in response.iter_content(chunk_size=8192):
